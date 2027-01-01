@@ -1,0 +1,15 @@
+{
+  "name": "Philosophy",
+  "version": "1.0.0",
+  "description": "A phrase of philosophy a day",
+  "icon": "book.fill",
+  "color": "rgba(16, 84, 184,1)",
+  "entry": "index.tsx",
+  "runInApp": false,
+  "intentInputTypes": [],
+  "localizedNames": null,
+  "localizedDescriptions": null,
+  "author": null,
+  "contributors": [],
+  "remoteResource": null
+}

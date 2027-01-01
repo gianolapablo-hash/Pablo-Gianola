@@ -10,25 +10,19 @@
 *{box-sizing:border-box}body{margin:0;background:#1054b8;color:#fff;font:500 19px/1.45 "Alegreya Sans",system-ui,sans-serif;padding:calc(28px + env(safe-area-inset-top)) 22px 48px}
 main{max-width:560px;margin:0 auto}h1{font:700 36px/1.1 Alegreya,Georgia,serif;margin:0 0 24px}li{margin:0 0 20px;padding-left:6px}ol{padding-left:26px;margin:0}li::marker{font-weight:700}
 .b{display:block;width:100%;margin-top:12px;padding:16px;border:0;border-radius:18px;background:#fff;color:#0a2a5e;font:700 20px/1.2 "Alegreya Sans",system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}.b:focus-visible{outline:3px solid #ffd479;outline-offset:3px}
-textarea{width:100%;height:180px;margin-top:12px;border:0;border-radius:14px;padding:12px;font:14px/1.4 ui-monospace,monospace;color:#0a2a5e}
+.s{font-size:17px;margin:10px 0 0}.s a{color:inherit}
 </style>
 </head>
 <body>
 <main>
 <h1>Philosophy widget</h1>
 <ol>
-<li>Install the free app Scriptable.<a class="b" href="https://apps.apple.com/app/id1405459188">Open the App Store</a></li>
-<li>Copy the widget's code.<button class="b" id="c">Copy the code</button><textarea id="t" aria-label="The code" readonly hidden></textarea></li>
-<li>Open Scriptable, tap + and paste the code. Tap its name at the top and call it Philosophy.</li>
-<li>Tap the play button. Choose “Load my phrases” and pick your data file, or “Show the widget”.</li>
-<li>On your Home Screen, hold an empty spot, tap Edit, then Add Widget. Choose Scriptable and a size.</li>
+<li>Install the free app Scripting. You don't need its paid version.<a class="b" href="https://apps.apple.com/app/id6479691128">Open the App Store</a></li>
+<li>Open Scripting once, then come back here and add the widget to it.<a class="b" href="https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fdaily-philosophy-zeta.vercel.app%2Fphilosophy.scripting%22%5D">Add the widget</a><p class="s">If nothing happens, <a href="philosophy.scripting" download>download the file</a> and open it with Scripting.</p></li>
+<li>On your Home Screen, hold an empty spot, tap Edit, then Add Widget. Choose Scripting and a size.</li>
 <li>Hold the new widget, tap Edit Widget, and choose Philosophy as the script.</li>
+<li>If you like, type 1 subject in the Parameter field: Calm, Courage, Freedom, Time, Self, Others, Doing or Wonder. Leave it empty for all of them.</li>
 </ol>
 </main>
-<script>
-const c=document.getElementById("c"),t=document.getElementById("t");let code="";
-const ready=fetch("widget-code.js").then(r=>{if(!r.ok)throw 0;return r.text()}).then(x=>code=x).catch(()=>{c.textContent="The code didn't load. Refresh the page."});
-c.onclick=async()=>{await ready;if(!code)return;try{await navigator.clipboard.writeText(code);c.textContent="Copied ✓"}catch{t.hidden=false;t.value=code;t.focus();t.select();c.textContent="Select all the text below and copy it"}};
-</script>
 </body>
 </html>
