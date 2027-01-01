@@ -1,4 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><title>t</title><meta name="robots" content="noindex"><pre id="o">…</pre><script src="outside.js"></script><script>
-(async()=>{const o=document.getElementById("o"),W=[...Outside.WHO],L=[];const from=+new URLSearchParams(location.search).get("a")||0;const part=W.slice(from,from+26);
-await Promise.all([1,2].map(async()=>{while(part.length){const w=part.shift();await new Promise(r=>setTimeout(r,250));try{const r=await Outside.person(w),s=[...r.slice(0,12)].sort(()=>Math.random()-.5).slice(0,2);L.push(w+" "+r.length+s.map(x=>" ~ "+x.q).join(""))}catch(e){L.push(w+" ERR "+e.message)}}}));
-o.textContent=L.join("\n")+"\nEND"})()</script>
