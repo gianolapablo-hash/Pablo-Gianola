@@ -39,7 +39,7 @@ function wire(box){const f=box.querySelector("[data-login]");if(!f)return;const[
   f.onsubmit=async e=>{e.preventDefault();const no=(t,i)=>{err.textContent=t;err.hidden=false;i?.focus()};if(u.value.trim().length<2)return no("Write your name first.",u);if(p.value.length<8)return no("The password has at least 8 characters.",p);err.hidden=true;const was=b.textContent;b.disabled=true;b.textContent="One moment…";entering=true;const x=await A.login(u.value,p.value,form==="new");entering=false;if(x){b.disabled=false;b.textContent=was;return no(WRONG[x]||WRONG.away)}form="";tellWidget();draw();if($("side").open)side();toast("Logged in as "+A.name)}}
 // Inside the widget's own app, the widget gets the account too
 function tellWidget(){try{window.webkit?.messageHandlers?.account?.postMessage({code:A.code,name:A.name})}catch{}}
-function hello(){$("hello").hidden=false;$("tabs").hidden=$("pager").hidden=true;$("sum").textContent="";$("menu").hidden=true;if($("hello").querySelector("[data-login]")&&$("hello").dataset.f===form)return;$("hello").dataset.f=form;
+function hello(){$("hello").hidden=false;$("bar").hidden=$("pager").hidden=true;$("sum").textContent="";$("menu").hidden=true;if($("hello").querySelector("[data-login]")&&$("hello").dataset.f===form)return;$("hello").dataset.f=form;
   $("hello").innerHTML=`<h2>Compiti</h2><p>${form==="new"?"Make an account, so your to-dos are on all your devices.":"Use the same name and password as in your philosophy app."}</p>${loginForm()}<p></p><div class="acc"><button class="plain" id="sw">${form==="new"?"I have an account":"Make a new account"}</button></div>`;wire($("hello"));$("sw").onclick=()=>{form=form==="new"?"":"new";hello()}}
 
 // ---- The list ----
@@ -51,9 +51,9 @@ function rowOf(x,was){const K=kids(x),some=K.length&&!was,is=open.has(x.id);
 function draw(){
   paint(A.data.todoset.colour?.c);const g=groups();
   if(!A.code&&!g.length){if(!entering)hello();return}
-  $("hello").hidden=true;$("hello").innerHTML="";$("menu").hidden=$("tabs").hidden=$("pager").hidden=false;
+  $("hello").hidden=true;$("hello").innerHTML="";$("menu").hidden=$("bar").hidden=$("pager").hidden=false;
   const now=g.map(x=>x.id+x.n).join("\n"),same=now===shape&&$("pager").children.length;shape=now;const X=all();
-  if(!g.length){$("tabs").hidden=true;$("sum").textContent="Compiti";$("pager").innerHTML='<section><p class="none">No categories yet<span>Add the first one in the settings.</span></p><button class="go" id="first">Open the settings</button></section>';$("first").onclick=side;shape="";return}
+  if(!g.length){$("tabs").innerHTML="";$("sum").textContent="Compiti";$("pager").innerHTML='<section><p class="none">No sections yet<span>Add the first one.</span></p><button class="go" id="first">Add a section</button></section>';$("first").onclick=newSection;shape="";return}
   if(!same){$("pager").innerHTML=g.map((n,i)=>`<section aria-label="${h(n.n)}"><h2>${h(n.n)}</h2><div class="list"></div><form class="add" data-g="${h(n.id)}"><input aria-label="New to-do in ${h(n.n)}" placeholder="Add a to-do or paste a link" autocomplete="off" maxlength="300" enterkeyhint="done" value="${h(drafts[n.id]||"")}"><select aria-label="How often"><option value="daily">☀️ Every day</option><option value="weekly">📆 Every week</option><option value="monthly">🌕 Every month</option><option value="">Once</option></select><button class="go">Add</button></form></section>`).join("")}
   let sum=0;const L={};
   g.forEach((n,i)=>{const mine=X.filter(x=>x.g===n.id),on=mine.filter(x=>!x.p&&!done(x)),was=mine.filter(x=>done(x)&&!(x.p&&done(main(x)))),k=mine.filter(x=>!gone(x)).length;L[n.id]=k;sum+=k;
@@ -102,18 +102,22 @@ $("ed").querySelector("form").addEventListener("submit",e=>{e.preventDefault();c
 $("eadd").onclick=()=>{const v=$("enew").value.trim();if(!v)return $("enew").focus();addSub(cur,v);$("enew").value="";$("enew").focus();draw();toast("Added "+v)};
 $("edel").onclick=()=>{const b=$("edel"),K=kids(cur);if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent=K.length?`Sure? ${K.length} sub-task${K.length>1?"s":""} too`:"Sure? Remove";return}
   const back=[cur,...K].map(({id})=>[id,T()[id]]);for(const[id]of back)A.put("todo",id,null);$("ed").close();draw();toast("Removed "+title(cur),()=>{for(const[id,v]of back)A.put("todo",id,v);draw()})};
-for(const d of["ed","side"])$(d).onclick=e=>{if(e.target===$(d))$(d).close()};for(const d of["ed","side"])$(d).addEventListener("close",()=>document.body.append($("toast")));
+for(const d of["ed","side","new"])$(d).onclick=e=>{if(e.target===$(d))$(d).close()};for(const d of["ed","side","new"])$(d).addEventListener("close",()=>document.body.append($("toast")));
 
 // ---- Settings ----
 function side(){$("acc").innerHTML=A.code?`<div class="acc"><p>Logged in as ${h(A.name)}. <span id="sy">${sayState()}</span></p><button class="plain" id="lo">Log out</button></div>`:loginForm();wire($("acc"));
   if($("lo"))$("lo").onclick=async()=>{$("lo").disabled=true;if(await A.logout()){tellWidget();$("side").close();open.clear();draw();toast("Logged out. Your to-dos come back when you log in.")}else{$("lo").disabled=false;toast("No connection, so you are still logged in. Nothing gets lost this way.")}};
-  $("cats").innerHTML=groups().map((g,i)=>`<li data-c="${h(g.id)}"><input aria-label="Category name" value="${h(g.n)}" maxlength="40" autocomplete="off"><button data-up aria-label="Move ${h(g.n)} up"${i?"":" disabled"}>${UP}</button><button data-no aria-label="Remove ${h(g.n)}">${CROSS}</button></li>`).join("");if(!$("side").open)$("side").showModal()}
+  $("cats").innerHTML=groups().map((g,i)=>`<li data-c="${h(g.id)}"><input aria-label="Section name" value="${h(g.n)}" maxlength="40" autocomplete="off"><button data-up aria-label="Move ${h(g.n)} up"${i?"":" disabled"}>${UP}</button><button data-no aria-label="Remove ${h(g.n)}">${CROSS}</button></li>`).join("");if(!$("side").open)$("side").showModal()}
 $("menu").onclick=side;$("shut").onclick=()=>$("side").close();
 $("cats").addEventListener("change",e=>{const id=e.target.closest("[data-c]").dataset.c,n=e.target.value.trim();if(n)A.put("todogroup",id,{...G()[id],n});else e.target.value=G()[id].n;draw()});
 $("cats").onclick=e=>{const li=e.target.closest("[data-c]");if(!li)return;const id=li.dataset.c;
   if(e.target.closest("[data-up]")){const g=groups(),i=g.findIndex(x=>x.id===id);[g[i-1],g[i]]=[g[i],g[i-1]];g.forEach((x,n)=>{if(x.o!==n+1)A.put("todogroup",x.id,{n:x.n,o:n+1})});side();draw()}
   if(e.target.closest("[data-no]")){const back=Object.entries(T()).filter(([,x])=>x.g===id),g=G()[id];A.put("todogroup",id,null);for(const[k]of back)A.put("todo",k,null);side();draw();toast(`Removed ${g.n}${back.length?" and its to-dos":""}`,()=>{A.put("todogroup",id,g);for(const[k,v]of back)A.put("todo",k,v);if($("side").open)side();draw()})}};
-$("newcat").onsubmit=e=>{e.preventDefault();const i=e.target.querySelector("input"),n=i.value.trim();if(!n)return i.focus();const id=newId();A.put("todogroup",id,{n,o:Math.max(0,...groups().map(g=>g.o))+1});i.value="";tab=id;side();draw()};
+function addSection(n){const id=newId();A.put("todogroup",id,{n,o:Math.max(0,...groups().map(g=>g.o))+1});tab=id;draw();toast("Added "+n)}
+$("newcat").onsubmit=e=>{e.preventDefault();const i=e.target.querySelector("input"),n=i.value.trim();if(!n)return i.focus();i.value="";addSection(n);side()};
+function newSection(){$("nname").value="";$("new").showModal();$("nname").focus()}
+$("plus").onclick=newSection;$("nno").onclick=()=>$("new").close();
+$("new").querySelector("form").onsubmit=e=>{e.preventDefault();const n=$("nname").value.trim();if(!n)return $("nname").focus();$("new").close();addSection(n)};
 // Colour: the rest of the palette is worked out from the ground, so that the text can always be read
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),hex=a=>"#"+a.map(v=>Math.round(v).toString(16).padStart(2,"0")).join(""),mix=(a,b,t)=>hex(rgb(a).map((v,i)=>v+(rgb(b)[i]-v)*t));
 const lum=c=>rgb(c).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0),con=(a,b)=>{const[x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return(x+.05)/(y+.05)};

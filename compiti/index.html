@@ -27,7 +27,10 @@ header button{width:44px;height:44px;display:grid;place-items:center;color:var(-
 #tabs [aria-current=true]{background:var(--card);color:var(--oncard)}#tabs [aria-current=true] b{color:var(--oncard)}
 #pager{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 #pager section{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:4px 16px calc(96px + env(safe-area-inset-bottom))}
-@media(min-width:760px){#pager section{flex-basis:380px}}
+#bar{display:flex;align-items:flex-start;flex:none;padding-right:16px}#bar #tabs{flex:1}
+#plus{flex:none;width:44px;height:44px;margin-top:4px;background:var(--sun);color:var(--onsun);display:grid;place-items:center}
+/* On a computer: one section at a time as well, in a column in the middle */
+@media(min-width:760px){header,#bar{width:100%;max-width:640px;margin:0 auto}header{padding-top:24px}#tabs{flex-wrap:wrap}#pager section{padding-inline:max(16px,calc(50% - 304px))}#pager section>.list{min-height:120px}}
 h2{margin:0 4px;font-size:40px;line-height:1.05;font-weight:900;color:var(--sun);overflow-wrap:anywhere}
 .left{margin:2px 4px 12px;color:var(--soft)}
 ul{list-style:none;margin:0;padding:0}
@@ -60,7 +63,7 @@ input,select{height:48px;background:var(--deep);padding:0 14px;width:100%;font-s
 #toast span{flex:1;overflow-wrap:anywhere}#toast button{height:44px;padding:0 18px;background:var(--oncard);color:var(--card);font-weight:900}
 dialog{border:0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:520px;max-height:92dvh;overflow:auto;background:var(--well);color:var(--ink);border-radius:28px 28px 0 0}
 dialog::backdrop{background:#0009}
-@media(min-width:760px){#ed{margin:auto;border-radius:28px}}
+@media(min-width:760px){#ed,#new{margin:auto;border-radius:28px}}
 #side{margin:0 0 0 auto;width:min(350px,92vw);height:100vh;height:100dvh;max-height:none;border-radius:28px 0 0 28px;padding:calc(16px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
 #side header{padding:0;margin-bottom:10px}#side header h3{flex:1;margin:0 4px}#side h4{margin:26px 4px 10px;font-size:17px;font-weight:900}
 #cols{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#cols button{aspect-ratio:1;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font-size:20px;font-weight:900}#cols [aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--sun)}
@@ -79,19 +82,20 @@ dialog .f{margin-bottom:18px}fieldset{border:0;margin:0;padding:0}
 <header><h1 id="sum">Compiti</h1>
 <button id="menu" aria-label="Settings"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button></header>
 <main id="hello" hidden></main>
-<nav id="tabs" aria-label="Categories" hidden></nav>
+<div id="bar" hidden><nav id="tabs" aria-label="Sections"></nav><button id="plus" aria-label="Add a section"><svg width="22" height="22" viewBox="0 0 24 24" stroke-width="3.2"><path d="M12 5v14M5 12h14"/></svg></button></div>
 <div id="pager" tabindex="-1" hidden></div>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
 <dialog id="ed" aria-labelledby="edh"><form method="dialog"><h3 id="edh"></h3>
 <div class="f"><label for="ename">Name</label><input id="ename" autocomplete="off" maxlength="300"><p id="elink">The underlined link stays as long as you keep its words. You can also paste a new link here.</p></div>
 <fieldset class="f"><legend>Comes back</legend><div class="seg" id="eseg"></div></fieldset>
 <div class="f" id="esub"><label for="enew">New sub-task</label><div class="two"><input id="enew" autocomplete="off" maxlength="300"><button type="button" class="plain" id="eadd">Add</button></div></div>
-<div class="f" id="ecat"><label for="egroup">Category</label><select id="egroup"></select></div>
+<div class="f" id="ecat"><label for="egroup">Section</label><select id="egroup"></select></div>
 <div class="f end"><button type="button" class="plain" id="eup">Move up</button><button type="button" class="plain" id="edown">Move down</button></div>
 <div class="end"><button type="button" class="plain" id="edel">Remove</button><button class="go" id="esave" value="save">Save</button></div></form></dialog>
+<dialog id="new" aria-labelledby="newh"><form method="dialog"><h3 id="newh">New section</h3><div class="f"><label for="nname">Name</label><input id="nname" placeholder="Work, School, Travel…" autocomplete="off" maxlength="40" enterkeyhint="done"></div><div class="end"><button type="button" class="plain" id="nno">Cancel</button><button class="go">Add</button></div></form></dialog>
 <dialog id="side" aria-labelledby="sideh"><header><h3 id="sideh">Settings</h3><button id="shut" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
 <h4>My account</h4><div id="acc"></div>
-<h4>Categories</h4><ul id="cats"></ul><form id="newcat"><input aria-label="New category" placeholder="New category" autocomplete="off" maxlength="40"><button class="plain">Add</button></form>
+<h4>Sections</h4><ul id="cats"></ul><form id="newcat"><input aria-label="New section" placeholder="New section" autocomplete="off" maxlength="40"><button class="plain">Add</button></form>
 <h4>Colour</h4><div id="cols"></div><label class="own" for="own"><input type="color" id="own" value="#2046b4">Pick any colour</label></dialog>
 <script src="../shared/account.js"></script>
 <script src="app.js"></script>
