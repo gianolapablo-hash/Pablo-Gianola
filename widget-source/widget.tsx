@@ -1,7 +1,7 @@
-// DAILY PHILOSOPHY: the phrase of the day, another one at a tap, and the way into the website.
-import { Button, HStack, Image, Link, Rectangle, Spacer, Text, VStack, Widget, ZStack, fetch } from "scripting"
+// DAILY PHILOSOPHY: the phrase of the day, another one at a tap, and the way into the app.
+import { Button, HStack, Image, Link, Rectangle, Script, Spacer, Text, VStack, Widget, ZStack, fetch } from "scripting"
 import { PHOTO } from "./phrases"
-import { SITE, phrase } from "./today"
+import { phrase } from "./today"
 import { AnotherOne } from "./app_intents"
 
 const f = Widget.family, { width, height } = Widget.displaySize
@@ -36,7 +36,7 @@ async function main() {
   const p = phrase(Widget.parameter, small ? 62 : 999), n = p.q.length, [id, ground] = PHOTO[p.t], path = await photo(id)
   const size = small ? (n > 40 ? 15 : 17) : medium ? (n > 62 ? 17 : 20) : n > 76 ? 20 : 28
 
-  const words = <Link url={SITE + "#p-" + p.id}>
+  const words = <Link url={Script.createRunSingleURLScheme(Script.name, { phrase: p.id })}>
     <VStack spacing={small ? 4 : 8} frame={FULL}>
       <Text font={size} fontWeight="semibold" foregroundStyle={WHITE} lineLimit={small || medium ? 5 : 7} minScaleFactor={0.75} multilineTextAlignment="center" widgetAccentable>{p.q}</Text>
       <Text font={small ? 13 : 15} foregroundStyle={SOFT} lineLimit={1} minScaleFactor={0.75}>{p.who}</Text>
