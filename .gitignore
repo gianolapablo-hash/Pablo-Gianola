@@ -1,0 +1,4 @@
+.vercel
+*data.json
+philosophy copy*.json
+.DS_Store
