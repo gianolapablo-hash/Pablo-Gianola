@@ -84,7 +84,8 @@ addEventListener("load",()=>setTimeout(()=>Object.values(SCENE).forEach(n=>{new 
 const DOCS=["prefs","kept","seen","own","met","note","hide","pin","edit","lnk","gone","linfo","lfav","cats","ext","pool"],S={};
 for(const d of DOCS){S[d]={};try{S[d]=JSON.parse(localStorage.getItem("phil-"+d))||{}}catch{}}
 function put(d,k,v){if(v===null)delete S[d][k];else S[d][k]=v;store(d)}
-function store(d){try{localStorage.setItem("phil-"+d,JSON.stringify(S[d]));tell("")}catch{tell("This device didn't save the last change. Its storage may be full or blocked.")}}
+function store(d){if(write(d))mark(d)}
+function write(d){try{localStorage.setItem("phil-"+d,JSON.stringify(S[d]));tell("");return 1}catch{tell("This device didn't save the last change. Its storage may be full or blocked.")}}
 const tell=t=>{$("msg").textContent=t;$("msg").hidden=!t};
 addEventListener("visibilitychange",()=>{if(!document.hidden&&S.prefs.day!==day()){begin();if(view==="today")show()}});
 navigator.storage?.persist?.().catch(()=>{});
@@ -222,18 +223,71 @@ function addNote(raw){const g=parse(raw),Q=[...(S.note.q||[])],L=(S.note.l||[]).
 async function saveCopy(){const d=new Date,name=`philosophy copy ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.json`,f=new File([JSON.stringify(S,null,1)],name,{type:"application/json"});
   if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name==="AbortError")return}
   const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);note("The copy is in your downloads.")}
+// What a saved thing must look like
+const CHECK=(()=>{const obj=x=>x&&typeof x==="object"&&!Array.isArray(x),str=x=>typeof x==="string",num=x=>Number.isFinite(x),id=/^[\w-]{1,40}$/,web=u=>str(u)&&/^https?:\/\//i.test(u),tags=g=>arr(g).filter(str),
+    ok={kept:(k,v)=>id.test(k)&&num(v),seen:(k,v)=>id.test(k)&&num(v),pin:(k,v)=>id.test(k)&&num(v),hide:k=>id.test(k),met:k=>!!WHO[k],own:(k,v)=>id.test(k)&&obj(v)&&str(v.q),edit:(k,v)=>id.test(k)&&obj(v)&&str(v.q),lnk:(k,v)=>id.test(k)&&obj(v)&&web(v.u),gone:()=>1,linfo:(k,v)=>obj(v),lfav:(k,v)=>num(v),cats:()=>1,ext:(k,v)=>id.test(k)&&obj(v)&&str(v.q)&&str(v.by)&&web(v.u)&&!!SCENE[v.t]&&["s","n"].every(x=>v[x]===undefined||str(v[x]))};
+  return{obj,str,num,id,web,tags,ok,norm:(n,v)=>n==="lnk"||n==="linfo"?{...v,t:str(v.t)?v.t:"",g:tags(v.g)}:v}})();
 // Reads a copy and adds it to what is here. Anything that doesn't look right is left out.
 function loadCopy(raw){let d;try{d=JSON.parse(raw)}catch{return 0}if(!d||typeof d!=="object"||Array.isArray(d)||!DOCS.some(k=>d[k]&&typeof d[k]==="object"))return 0;
-  const obj=x=>x&&typeof x==="object"&&!Array.isArray(x),str=x=>typeof x==="string",num=x=>Number.isFinite(x),id=/^[\w-]{1,40}$/,web=u=>str(u)&&/^https?:\/\//i.test(u),tags=g=>arr(g).filter(str),
-    ok={kept:(k,v)=>id.test(k)&&num(v),seen:(k,v)=>id.test(k)&&num(v),pin:(k,v)=>id.test(k)&&num(v),hide:k=>id.test(k),met:k=>!!WHO[k],own:(k,v)=>id.test(k)&&obj(v)&&str(v.q),edit:(k,v)=>id.test(k)&&obj(v)&&str(v.q),lnk:(k,v)=>id.test(k)&&obj(v)&&web(v.u),gone:()=>1,linfo:(k,v)=>obj(v),lfav:(k,v)=>num(v),cats:()=>1,ext:(k,v)=>id.test(k)&&obj(v)&&str(v.q)&&str(v.by)&&web(v.u)&&!!SCENE[v.t]&&["s","n"].every(x=>v[x]===undefined||str(v[x]))};
-  for(const n in ok)if(obj(d[n])){for(const[k,v]of Object.entries(d[n]))if(k!=="__proto__"&&ok[n](k,v))S[n][k]=n==="lnk"||n==="linfo"?{...v,t:str(v.t)?v.t:"",g:tags(v.g)}:v;store(n)}
+  const{obj,str,num,id,web,tags,ok,norm}=CHECK;
+  for(const n in ok)if(obj(d[n])){for(const[k,v]of Object.entries(d[n]))if(k!=="__proto__"&&ok[n](k,v))S[n][k]=norm(n,v);store(n)}
   if(obj(d.note)){const q=arr(d.note.q).filter(x=>Array.isArray(x)&&id.test(x[0])&&str(x[1])),l=arr(d.note.l).filter(x=>Array.isArray(x)&&str(x[0])&&Array.isArray(x[1])).map(([n,x])=>[n,x.filter(y=>Array.isArray(y)&&web(y[0])&&str(y[1]))]),
     Q=[...(S.note.q||[])],L=(S.note.l||[]).map(([n,x])=>[n,[...x]]);for(const x of q)if(!Q.some(y=>y[0]===x[0]))Q.push(x);
     for(const[n,x]of l){let c=L.find(z=>z[0]===n);if(!c)L.push(c=[n,[]]);for(const y of x)if(!c[1].some(z=>z[0]===y[0]))c[1].push(y)}S.note={q:Q,l:L};store("note");N=Object.fromEntries(Q)}
   if(obj(d.prefs?.like)){const l={};for(const k in SCENE)if(num(d.prefs.like[k]))l[k]=d.prefs.like[k];put("prefs","like",l)}return 1}
 let pasting=false;
-const tools=()=>`<h2>Keep your phrases safe</h2><p class="soft">Everything is saved on this device only. Save a copy now and then, or to move to another device.</p><div class="two" style="margin-top:10px"><button id="sc">Save a copy</button><button id="lc">Load a copy</button></div><input type="file" id="cf" accept=".json,application/json" hidden>`+(pasting?`<form class="form" id="pf"><textarea id="pt" aria-label="Text of your note" placeholder="Paste your note here"></textarea><div class="two"><button type="button" id="px">Cancel</button><button class="go">Add what is new</button></div></form>`:`<button id="pn" style="width:100%;margin-top:8px">Add from my Notion note</button>`);
-function toolEvents(){$("sc").onclick=saveCopy;$("lc").onclick=()=>$("cf").click();$("cf").onchange=async()=>{const f=$("cf").files[0];if(!f)return;const good=loadCopy(await f.text());mine();note(good?"Your phrases are here.":"That file isn't a copy of this site.")};
+// ---- Sync: the same phrases on every device that has the same code ----
+// Y.was: what the database is known to have. Y.due: what changed here and is not sent yet, with its time. Y.rev: how far this device has read.
+const DB="https://lzddqhaczslcntddphwh.supabase.co/rest/v1/rpc/sync",DBKEY="sb_publishable_iK2l7T8lpKSJyt7UXgVjtg_ryFrAls5",SHARED=["own","kept","ext","note","pin","hide","edit","lnk","gone","linfo","lfav","cats","met"];
+var Y=readY(),busy=null,again=false,state="",lastOk=0,later=0;
+function readY(){try{const y=JSON.parse(localStorage.getItem("phil-sync"));return y&&y.code&&y.was&&y.due?y:null}catch{return null}}
+function saveY(){try{Y?localStorage.setItem("phil-sync",JSON.stringify(Y)):localStorage.removeItem("phil-sync")}catch{}}
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x),clock=()=>Y.max=Math.max(Date.now(),(Y.max||0)+1);
+// Everything that is shared, one entry for each thing
+function flat(){const F=new Map,add=(d,k,v,c=v)=>F.set(d+"\n"+k,{d,k,v,c:canon(c)});for(const d of SHARED)if(d!=="note")for(const[k,v]of Object.entries(S[d]))if(d!=="ext"||S.kept[k]||S.pin[k])add(d,k,v);
+  (S.note.q||[]).forEach(([k,...r],i)=>add("note","q:"+k,{r,i},r));let i=0;for(const[n,x]of S.note.l||[])for(const[u,...r]of x)add("note","l:"+n+"\n"+u,{r,i:i++},r);return F}
+// Finds what changed here since the last time
+function mark(d){if(!Y||d&&!SHARED.includes(d))return;const F=flat(),lost=[];let n=0;for(const[id,x]of F)if(Y.was[id]!==x.c){Y.was[id]=x.c;Y.due[id]=clock();n++}
+  for(const id in Y.was)if(!F.has(id)){if(id.startsWith("ext\n"))delete Y.was[id];else lost.push(id)}
+  // Nobody deletes this many at once: the storage was damaged, so read everything again instead of deleting it everywhere
+  const broken=lost.length>10;for(const id of lost){delete Y.was[id];if(broken){delete Y.due[id];Y.rev=0}else Y.due[id]=clock();n++}
+  if(n){saveY();clearTimeout(later);later=setTimeout(sync,700)}}
+function take_in(items){const touched=new Set,{ok,norm,obj,str,web}=CHECK,Q=new Map((S.note.q||[]).map(([k,...r],i)=>["q:"+k,{r,i}])),L=new Map;let i=0,more=0;for(const[n,x]of S.note.l||[])for(const[u,...r]of x)L.set("l:"+n+"\n"+u,{r,i:i++});
+  for(const{d,k,v,t}of items){if(!SHARED.includes(d)||!str(k)||k==="__proto__")continue;const id=d+"\n"+k;Y.max=Math.max(Y.max||0,t);if(Y.due[id]){Y.due[id]=Math.max(Y.due[id],t+1);continue}
+    if(d==="note"){const M=k[0]==="q"?Q:L;if(v===null){if(M.delete(k)){touched.add(d)}delete Y.was[id];continue}
+      if(!obj(v)||!Array.isArray(v.r)||!v.r.every(str)||(k[0]==="q"?!CHECK.id.test(k.slice(2))||!v.r[0]:!k.includes("\n")||!web(k.slice(k.indexOf("\n")+1))||!v.r.length))continue;const c=canon(v.r);Y.was[id]=c;const o=M.get(k);if(o&&canon(o.r)===c)continue;if(!o)more=1;M.set(k,{r:v.r,i:o?o.i:+v.i||0});touched.add(d);continue}
+    if(v===null){if(d==="ext")continue;if(k in S[d]){delete S[d][k];touched.add(d)}delete Y.was[id];continue}
+    if(!ok[d](k,v))continue;const w=norm(d,v),c=canon(w);Y.was[id]=c;if(k in S[d]&&canon(S[d][k])===c)continue;S[d][k]=w;touched.add(d)}
+  if(touched.has("note")){const list=M=>{const x=[...M];return more?x.sort((a,b)=>a[1].i-b[1].i):x},G=new Map;for(const[k,o]of list(L)){const c=k.indexOf("\n"),n=k.slice(2,c);if(!G.has(n))G.set(n,[]);G.get(n).push([k.slice(c+1),...o.r])}for(const[n]of S.note.l||[])if(!G.has(n))G.set(n,[]);S.note={q:list(Q).map(([k,o])=>[k.slice(2),...o.r]),l:[...G]};N=Object.fromEntries(S.note.q)}
+  let good=1;for(const d of touched)if(!write(d))good=0;return[touched.size,good]}
+async function ask(code,since,items,make){const r=await fetch(DB,{method:"POST",headers:{apikey:DBKEY,"content-type":"application/json"},body:JSON.stringify({p_code:code,p_since:since,p_items:items,p_new:!!make}),signal:AbortSignal.timeout(15000),keepalive:document.hidden&&JSON.stringify(items).length<50000});if(!r.ok)throw Error(r.status);return r.json()}
+function sync(){if(!Y)return Promise.resolve();if(busy){again=true;return busy}return busy=(async()=>{let changed=0;try{for(let n=0;n<60;n++){again=false;const y=Y,F=flat(),sent={},items=[];let size=0;
+      for(const id in y.due){const x=F.get(id),c=id.indexOf("\n"),d=id.slice(0,c);if(!x&&d==="ext"){delete y.due[id];continue}const it={d,k:id.slice(c+1),v:x?x.v:null,t:y.due[id]},l=JSON.stringify(it).length;if(items.length&&(size+l>200000||items.length>=200))break;size+=l;items.push(it);sent[id]=it.t}
+      const a=await ask(y.code,y.rev,items);if(y!==Y)return;if(a.error){state=a.error;return}
+      for(const id in sent)if(y.due[id]===sent[id])delete y.due[id];const[c,good]=take_in(a.items);changed+=c;if(good){y.rev=a.rev;saveY()}state="ok";lastOk=Date.now();if(!Object.keys(y.due).length&&!again)return}}
+    catch{state="away"}finally{busy=null;if(changed)fresh_view();say()}})()}
+// Shows what came in, but never while something is being written
+function fresh_view(){if(view==="today"){if(!turn&&!deck)show()}else if(view==="mine"&&!ed&&!led&&!pasting&&!joining&&!sl&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))mine()}
+async function join(code,make){const a=await ask(code,0,[],make);if(a.error)return a.error;Y={code,rev:0,max:0,was:{},due:{}};const[,good]=take_in(a.items);if(good)Y.rev=a.rev;state="ok";lastOk=Date.now();saveY();mark();await sync();return""}
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(n=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n&31]).join(""),pretty=c=>c.match(/.{4}/g).join("-");
+// Another tab of this browser changed something, or this one was asleep
+function reread(){for(const d of DOCS)try{const x=localStorage.getItem("phil-"+d);if(x)S[d]=JSON.parse(x)||{}}catch{}N=Object.fromEntries((S.note.q||[]).map(x=>[x[0],x[1]]));Y=readY()}
+addEventListener("storage",e=>{if(!e.key?.startsWith("phil-"))return;if(e.key==="phil-sync")Y=readY();else{const d=e.key.slice(5);if(!DOCS.includes(d))return;try{S[d]=JSON.parse(e.newValue)||{}}catch{return}if(d==="note")N=Object.fromEntries((S.note.q||[]).map(x=>[x[0],x[1]]))}clearTimeout(reread.t);reread.t=setTimeout(fresh_view,200)});
+addEventListener("visibilitychange",()=>{if(!document.hidden&&$("msg").hidden&&!busy)reread();sync()});addEventListener("online",sync);setInterval(()=>{if(!document.hidden)sync()},15000);
+let joining=false,typed="",seeCode=false;
+const status=()=>state==="code"?"This code isn't known any more. Stop here, then make a new one.":state==="away"?"No connection right now. Your changes are safe here and go out later.":state==="size"?"There is too much to sync. Save a copy below.":lastOk?"Last synced at "+new Date(lastOk).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".":"Syncing…";
+function say(){if($("sy"))$("sy").textContent=status()}
+const syncBox=()=>`<h2>Same phrases on all your devices</h2>`+(Y?`<p class="soft">Syncing is on. <span id="sy">${status()}</span></p>`+(seeCode?`<p id="code" style="font-size:22px;letter-spacing:.04em;margin-top:10px;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere">${pretty(Y.code)}</p><p class="soft">Type this on your other device. Keep it private: whoever has it can read your phrases.</p><div class="two" style="margin-top:10px"><button id="yc">Copy the code</button><button id="yh">Hide it</button></div>`:`<div class="two" style="margin-top:10px"><button id="ys">Show my code</button><button id="yo">Stop on this device</button></div>`):
+  joining?`<form class="form" id="yf"><input id="yi" aria-label="Your code" placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="40" value="${h(typed)}"><div class="two"><button type="button" id="yx">Cancel</button><button class="go" id="yg">Connect</button></div></form>`:
+  `<p class="soft">Make a code on one device and type it on the others. What you add on one then shows up on all.</p><div class="two" style="margin-top:10px"><button id="yn">Make a code</button><button id="yj">I have a code</button></div>`);
+function syncEvents(){const on=(i,f)=>{if($(i))$(i).onclick=f},stay=()=>{const y=$("mine").scrollTop;mine();$("mine").scrollTop=y},off="No connection to the sync right now. Try again in a moment.";
+  on("yn",async()=>{$("yn").disabled=true;let e;try{e=await join(newCode(),true)}catch{e="away"}if(e)note(e==="full"?"No more codes can be made.":off);else seeCode=true;if(view==="mine")stay()});
+  on("yj",()=>{joining=true;stay();$("yi").focus()});on("yx",()=>{joining=false;typed="";stay()});on("ys",()=>{seeCode=true;stay()});on("yh",()=>{seeCode=false;stay()});
+  on("yc",async()=>{try{await navigator.clipboard.writeText(pretty(Y.code));note("Copied.")}catch{getSelection().selectAllChildren($("code"));note("Hold the code to copy it.")}});
+  on("yo",()=>{const y=Y;Y=null;saveY();stay();note("Syncing stopped here. Your phrases stay.",()=>{Y=y;saveY();mark();sync();stay()});$("gone").firstElementChild.textContent="Syncing stopped here. Your phrases stay."});
+  if($("yf")){$("yi").oninput=()=>typed=$("yi").value;$("yf").onsubmit=async e=>{e.preventDefault();const c=typed.toUpperCase().replace(/[^A-Z0-9]/g,"");if(!/^[A-HJ-NP-Z2-9]{16}$/.test(c)){note("The code has 16 letters and numbers. Check it again.");return $("yi").focus()}$("yg").disabled=true;let x;try{x=await join(c)}catch{x="away"}if(x){note(x==="code"?"That code isn't known. Check it again.":off);if($("yg"))$("yg").disabled=false;return}joining=false;typed="";if(view==="mine")stay();note("Connected. Your phrases are here.")}}}
+const tools=()=>syncBox()+`<h2>Keep your phrases safe</h2><p class="soft">${Y?"Save a copy now and then, to have one of your own.":"Everything is saved on this device only. Save a copy now and then, or to move to another device."}</p><div class="two" style="margin-top:10px"><button id="sc">Save a copy</button><button id="lc">Load a copy</button></div><input type="file" id="cf" accept=".json,application/json" hidden>`+(pasting?`<form class="form" id="pf"><textarea id="pt" aria-label="Text of your note" placeholder="Paste your note here"></textarea><div class="two"><button type="button" id="px">Cancel</button><button class="go">Add what is new</button></div></form>`:`<button id="pn" style="width:100%;margin-top:8px">Add from my Notion note</button>`);
+function toolEvents(){syncEvents();$("sc").onclick=saveCopy;$("lc").onclick=()=>$("cf").click();$("cf").onchange=async()=>{const f=$("cf").files[0];if(!f)return;const good=loadCopy(await f.text());mine();note(good?"Your phrases are here.":"That file isn't a copy of this site.")};
   if($("pn"))$("pn").onclick=()=>{pasting=true;mine();$("pt").focus()};
   if($("pf")){$("px").onclick=()=>{pasting=false;mine()};$("pf").onsubmit=e=>{e.preventDefault();const v=$("pt").value;if(!v.trim())return $("pt").focus();const[a,b]=addNote(v);pasting=false;mine();note(a||b?`Added: ${a} ${a===1?"phrase":"phrases"}, ${b} ${b===1?"link":"links"}.`:"Nothing new in that text.")}}}
 let sl=null,slid=0;
@@ -257,7 +311,7 @@ function go(v){if(turn)finish(turn,!!turn.ok);deck=null;$("deck").hidden=true;vi
 document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.v)};
 // The widget opens the page at its phrase: #p-1a2b3c
 function link(){const m=location.hash.match(/^#p-(\w+)$/);if(m&&LIB[m[1]]){if(S.prefs.cur!==m[1])move(m[1]);return go("today")}const v=location.hash.slice(1);if(["mine","people"].includes(v))go(v)}
-begin();go("today");link();if("serviceWorker"in navigator&&location.protocol==="https:"||location.hostname==="localhost")navigator.serviceWorker?.register("sw.js").catch(()=>{});addEventListener("hashchange",link);
+begin();go("today");link();if(Y){mark();sync()}if("serviceWorker"in navigator&&location.protocol==="https:"||location.hostname==="localhost")navigator.serviceWorker?.register("sw.js").catch(()=>{});addEventListener("hashchange",link);
 addEventListener("keydown",e=>{if(view!=="today"||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")$("new").click();if(e.key==="ArrowLeft")$("back").click()});
 }
 </script>
