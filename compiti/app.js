@@ -39,7 +39,7 @@ function wire(box){const f=box.querySelector("[data-login]");if(!f)return;const[
   f.onsubmit=async e=>{e.preventDefault();const no=(t,i)=>{err.textContent=t;err.hidden=false;i?.focus()};if(u.value.trim().length<2)return no("Write your name first.",u);if(p.value.length<8)return no("The password has at least 8 characters.",p);err.hidden=true;const was=b.textContent;b.disabled=true;b.textContent="One moment…";entering=true;const x=await A.login(u.value,p.value,form==="new");entering=false;if(x){b.disabled=false;b.textContent=was;return no(WRONG[x]||WRONG.away)}form="";tellWidget();draw();if($("side").open)side();toast("Logged in as "+A.name)}}
 // Inside the widget's own app, the widget gets the account too
 function tellWidget(){try{window.webkit?.messageHandlers?.account?.postMessage({code:A.code,name:A.name})}catch{}}
-function hello(){$("hello").hidden=false;$("bar").hidden=$("pager").hidden=true;$("sum").textContent="";$("menu").hidden=true;if($("hello").querySelector("[data-login]")&&$("hello").dataset.f===form)return;$("hello").dataset.f=form;
+function hello(){$("hello").hidden=false;$("bar").hidden=$("pager").hidden=$("prev").hidden=$("next").hidden=true;$("sum").textContent="";$("menu").hidden=true;if($("hello").querySelector("[data-login]")&&$("hello").dataset.f===form)return;$("hello").dataset.f=form;
   $("hello").innerHTML=`<h2>Compiti</h2><p>${form==="new"?"Make an account, so your to-dos are on all your devices.":"Use the same name and password as in your philosophy app."}</p>${loginForm()}<p></p><div class="acc"><button class="plain" id="sw">${form==="new"?"I have an account":"Make a new account"}</button></div>`;wire($("hello"));$("sw").onclick=()=>{form=form==="new"?"":"new";hello()}}
 
 // ---- The list ----
@@ -51,9 +51,9 @@ function rowOf(x,was){const K=kids(x),some=K.length&&!was,is=open.has(x.id);
 function draw(){
   paint(A.data.todoset.colour?.c);const g=groups();
   if(!A.code&&!g.length){if(!entering)hello();return}
-  $("hello").hidden=true;$("hello").innerHTML="";$("menu").hidden=$("bar").hidden=$("pager").hidden=false;
+  $("hello").hidden=true;$("hello").innerHTML="";$("menu").hidden=$("bar").hidden=$("pager").hidden=$("prev").hidden=$("next").hidden=false;
   const now=g.map(x=>x.id+x.n).join("\n"),same=now===shape&&$("pager").children.length;shape=now;const X=all();
-  if(!g.length){$("tabs").innerHTML="";$("sum").textContent="Compiti";$("pager").innerHTML='<section><p class="none">No sections yet<span>Add the first one.</span></p><button class="go" id="first">Add a section</button></section>';$("first").onclick=newSection;shape="";return}
+  if(!g.length){$("tabs").innerHTML="";$("prev").hidden=$("next").hidden=true;$("sum").textContent="Compiti";$("pager").innerHTML='<section><p class="none">No sections yet<span>Add the first one.</span></p><button class="go" id="first">Add a section</button></section>';$("first").onclick=newSection;shape="";return}
   if(!same){$("pager").innerHTML=g.map((n,i)=>`<section aria-label="${h(n.n)}"><h2>${h(n.n)}</h2><div class="list"></div><form class="add" data-g="${h(n.id)}"><input aria-label="New to-do in ${h(n.n)}" placeholder="Add a to-do or paste a link" autocomplete="off" maxlength="300" enterkeyhint="done" value="${h(drafts[n.id]||"")}"><select aria-label="How often"><option value="daily">☀️ Every day</option><option value="weekly">📆 Every week</option><option value="monthly">🌕 Every month</option><option value="">Once</option></select><button class="go">Add</button></form></section>`).join("")}
   let sum=0;const L={};
   g.forEach((n,i)=>{const mine=X.filter(x=>x.g===n.id),on=mine.filter(x=>!x.p&&!done(x)),was=mine.filter(x=>done(x)&&!(x.p&&done(main(x)))),k=mine.filter(x=>!gone(x)).length;L[n.id]=k;sum+=k;
@@ -66,7 +66,8 @@ function draw(){
 const slug=n=>n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function asked(){const x=decodeURIComponent(location.hash.slice(1));return x?groups().find(n=>n.id===x||slug(n.n)===x)?.id:""}
 addEventListener("hashchange",()=>{const n=asked();if(n)go(groups().findIndex(x=>x.id===n))});
-function mark(){const g=groups();[...$("tabs").children].forEach((b,i)=>{const on=g[i]?.id===tab;b.setAttribute("aria-current",on);if(on){const t=$("tabs"),x=b.offsetLeft-t.offsetLeft-(t.clientWidth-b.offsetWidth)/2;t.scrollTo({left:x,behavior:"smooth"})}})}
+function mark(){const g=groups(),at=g.findIndex(x=>x.id===tab);$("prev").disabled=at<1;$("next").disabled=at>=g.length-1;[...$("tabs").children].forEach((b,i)=>{const on=g[i]?.id===tab;b.setAttribute("aria-current",on);if(on){const t=$("tabs"),x=b.offsetLeft-t.offsetLeft-(t.clientWidth-b.offsetWidth)/2;t.scrollTo({left:x,behavior:"smooth"})}})}
+const step=n=>{const g=groups();go(Math.max(0,Math.min(g.length-1,g.findIndex(x=>x.id===tab)+n)))};$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
 let steer=0;
 function go(i,how){const s=$("pager").children[i];if(!s)return;steer=Date.now()+700;tab=groups()[i].id;store.set("compiti-tab",tab);$("pager").scrollTo({left:s.offsetLeft-$("pager").offsetLeft,behavior:how||(matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth")});mark()}
 $("pager").addEventListener("scroll",()=>{if(Date.now()<steer)return;const p=$("pager"),w=p.children[0]?.offsetWidth||1,g=groups()[Math.round(p.scrollLeft/w)]?.id;if(g&&g!==tab){tab=g;store.set("compiti-tab",g);mark()}},{passive:true});
